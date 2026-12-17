@@ -382,8 +382,12 @@ cv.addEventListener('pointermove', e => {
 });
 /* ---------- reader: a click on a page dims the room and sets the page's photos on the left, its story on the right ---------- */
 const reader = $('reader'); let opened = 0;
+let reading = false;                         // the magnifier and the click-to-read only work in reading mode
+const lensBtn = $('read');
+function readMode(on) { reading = on; lensBtn.setAttribute('aria-pressed', on); document.body.classList.toggle('lensing', on); if (!on) magnify(0); }
+lensBtn.onclick = () => readMode(!reading);
 function pageAt(x, y) {                     // page under the pointer that has a story; the covers turn instead
-  const s = flights.some(f => !f.hover) ? 0 : hit(x, y), n = s > 0 ? cur * 2 + 1 : cur * 2; return s && STORY[n] ? n : 0;
+  const s = !reading || flights.some(f => !f.hover) ? 0 : hit(x, y), n = s > 0 ? cur * 2 + 1 : cur * 2; return s && STORY[n] ? n : 0;
 }
 const lens = $('lens'), glass = [...lens.querySelectorAll('img')]; let spread = -1;
 function magnify(n, x, y) {                 // a magnifying glass that follows the pointer over the pages
@@ -409,7 +413,7 @@ function shut() {
   reader.classList.remove('on'); document.body.classList.remove('reading'); setTimeout(() => reader.close(), calm ? 0 : 450);
 }
 reader.addEventListener('cancel', e => { e.preventDefault(); opened = 0; shut(); });
-reader.addEventListener('click', e => { if (!e.target.closest('#story,#shots')) shut(); });
+reader.addEventListener('click', () => { if (!String(getSelection()).trim()) shut(); });
 
 const up = e => {
   points.delete(e.pointerId); const d = drag; if (!d) return;
@@ -438,7 +442,7 @@ $('prev').onclick = () => step(-1); $('next').onclick = () => cur === SHEETS ? g
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || reader.open) return; const k = e.key;
   if (k === 'ArrowRight' || k === 'PageDown') step(1); else if (k === 'ArrowLeft' || k === 'PageUp') step(-1);
-  else if (k === 'Home') go(0); else if (k === 'End') go(SHEETS); else if (k === 'Escape') setZoom(1); else return; e.preventDefault();
+  else if (k === 'Home') go(0); else if (k === 'End') go(SHEETS); else if (k === 'Escape') { setZoom(1); readMode(false); } else return; e.preventDefault();
 });
 function size() {
   W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2); sharp = 0;
